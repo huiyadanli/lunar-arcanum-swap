@@ -128,6 +128,7 @@
     <template x-if="sheetView === 'uid'">
       <div class="uid-form">
         <h3 id="edit-uid-title" class="sheet-title" x-text="t('onboard.uidTitle')"></h3>
+        <p class="hint is-warn" x-show="linkCode" x-text="t('me.linkUidDiffers', { uid: mask(uid) })"></p>
         <p class="hint is-warn" x-show="listing" x-text="t('me.uidLocked')"></p>
         <div class="uid-field" :class="{ 'is-bad': uidState.state === 'invalid' }">
           <input class="uid-input" inputmode="numeric" autocomplete="off" maxlength="13" aria-labelledby="edit-uid-title"
@@ -146,7 +147,8 @@
           <p class="hint is-warn" x-show="uidState.state === 'unknown'" x-text="t('onboard.uidUnknown')"></p>
         </div>
         <p class="privacy"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use :href="imageImportIcons + '#lock'"></use></svg> <span x-text="t('onboard.privacy')"></span></p>
-        <button class="btn btn-primary btn-block" :disabled="!uidReady || busy" :aria-busy="busy" @click="listing && withdraw(); confirmUid(); refresh()" x-text="t('common.confirm')"></button>
+        <button class="btn btn-primary btn-block" :disabled="!uidReady || busy" :aria-busy="busy" @click="changeUid()" x-text="t('common.confirm')"></button>
+        <button class="btn btn-ghost btn-block" x-show="linkCode" @click="fillBoxImport(linkCode)" x-text="t('me.linkKeepUid')"></button>
       </div>
     </template>
 
@@ -193,7 +195,7 @@
           <p class="hint is-warn" x-show="activeMatches.length" x-text="t('me.boxImportLocked')"></p>
           <p class="hint is-warn" x-show="listing && !activeMatches.length" x-text="t('me.boxImportListing')"></p>
         </div>
-        <button class="btn btn-primary btn-block" :disabled="!boxImportPreview || busy || activeMatches.length" @click="importBox()" x-text="t('me.boxImportApply')"></button>
+        <button class="btn btn-primary btn-block" :disabled="!boxImportPreview || busy || activeMatches.length > 0" @click="importBox()" x-text="t('me.boxImportApply')"></button>
         <button class="sheet-alt" @click="openImageBoxImport()">
           <svg class="icon icon-sm" aria-hidden="true"><use :href="imageImportIcons + '#cards'"></use></svg><span x-text="t('imageImport.entry')"></span>
         </button>
