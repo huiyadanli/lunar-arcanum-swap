@@ -7,6 +7,7 @@ import { translate, detectLang, LANGS } from './i18n.js';
 import { resolveUid, maskUid, SERVERS } from './lib/uid.js';
 import { storage } from './lib/storage.js';
 import { encodeBox, decodeBox } from './lib/box-code.js';
+import { readLinkImport } from './lib/link-import.js';
 import { parseImageCount, createImageBoxPatch } from './lib/image-box-draft.js';
 import imageImportIcons from '../assets/icons/ui.svg?url';
 import miyousheGuideImage from '../assets/guides/miyoushe-export.webp?url';
@@ -129,6 +130,8 @@ function app() {
     boxImportInput: '',
     boxImportPreview: null,
     boxImportError: null,
+    linkImport: null, // 外部链接带来、还没打开导入抽屉的 Box 码和 UID
+    linkCode: '', // 链接带来的 UID 与当前不同、等玩家先决定 UID 时暂存的 Box 码
     imageImport: null,
     qrSrc: null,
     namecard: null,
@@ -221,6 +224,9 @@ function app() {
       });
 
       window.addEventListener('hashchange', () => this.parseRoute(true));
+      this.linkImport = readLinkImport(location.hash);
+      // 读完就从地址栏去掉，刷新或分享地址时不会再带出 UID 和 Box 码。
+      if (this.linkImport) history.replaceState(null, '', location.pathname + location.search);
       // PC：截图或复制图片后直接 Ctrl+V，不必先保存成文件。
       document.addEventListener('paste', (event) => this.onImageBoxPaste(event));
       this.parseRoute(false);
@@ -466,6 +472,8 @@ function app() {
         this.param = p || null;
         this.sheet = null;
         window.scrollTo(0, 0);
+        // 新玩家先走完引导，进入 Box 页后再打开导入抽屉。
+        if (this.linkImport && this.onboarded) this.openLinkImport();
       };
       if (animate && document.startViewTransition && this.fx !== 'off' && document.visibilityState === 'visible') {
         // 回调同步执行：Alpine 的 DOM 更新在微任务里完成，早于浏览器截取新画面
@@ -490,7 +498,7 @@ function app() {
       return resolveUid(uid).server || null;
     },
     startOnboarding() {
-      this.uidInput = this.uid;
+      this.uidInput = this.uid || this.linkImport?.uid || '';
       this.onboardStep = 1;
     },
     onUidInput(e) {
@@ -518,6 +526,7 @@ function app() {
         }
         this.uid = uid;
         if (this.onboardStep === 1) this.onboardStep = 2;
+        else if (this.linkCode) this.fillBoxImport(this.linkCode);
         else this.sheet = null;
         if (ONLINE_BACKEND) await this.refresh(true);
       } catch (error) { this.showApiError(error); }
@@ -1009,6 +1018,7 @@ function app() {
       this._peekT = setTimeout(() => (this.uidPeek = false), 3000);
     },
     editUid() {
+      this.linkCode = '';
       this.uidInput = this.uid;
       this.sheet = 'uid';
     },
@@ -1123,7 +1133,26 @@ function app() {
       this.boxImportInput = '';
       this.boxImportPreview = null;
       this.boxImportError = null;
+      this.linkCode = '';
       this.sheet = 'importBox';
+    },
+    // 链接里的 UID 与当前不同时，先在「修改 UID」里让玩家决定，再打开导入。
+    openLinkImport() {
+      const { code, uid } = this.linkImport;
+      this.linkImport = null;
+      if (uid && this.uid && uid !== this.uid) {
+        this.linkCode = code;
+        this.uidInput = uid;
+        this.sheet = 'uid';
+        return;
+      }
+      this.fillBoxImport(code);
+    },
+    // 填好 Box 码，仍由玩家确认后导入。
+    fillBoxImport(code) {
+      this.openBoxImport();
+      this.boxImportInput = code;
+      this.previewBoxImport();
     },
     previewBoxImport() {
       this.boxImportPreview = null;
