@@ -508,6 +508,15 @@ function app() {
     get uidReady() {
       return this.uidState.state === 'ok';
     },
+    // 修改 UID 前先撤回已发布的换牌需求；撤回没成功就不改。
+    async changeUid() {
+      if (this.listing) {
+        await this.withdraw();
+        if (this.listing) return;
+      }
+      await this.confirmUid();
+      this.refresh();
+    },
     async confirmUid() {
       if (this.busy) return;
       if (!this.uidReady) {

@@ -147,7 +147,7 @@
           <p class="hint is-warn" x-show="uidState.state === 'unknown'" x-text="t('onboard.uidUnknown')"></p>
         </div>
         <p class="privacy"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use :href="imageImportIcons + '#lock'"></use></svg> <span x-text="t('onboard.privacy')"></span></p>
-        <button class="btn btn-primary btn-block" :disabled="!uidReady || busy" :aria-busy="busy" @click="listing && withdraw(); confirmUid(); refresh()" x-text="t('common.confirm')"></button>
+        <button class="btn btn-primary btn-block" :disabled="!uidReady || busy" :aria-busy="busy" @click="changeUid()" x-text="t('common.confirm')"></button>
         <button class="btn btn-ghost btn-block" x-show="linkCode" @click="fillBoxImport(linkCode)" x-text="t('me.linkKeepUid')"></button>
       </div>
     </template>
