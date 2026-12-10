@@ -193,7 +193,7 @@
           <p class="hint is-warn" x-show="activeMatches.length" x-text="t('me.boxImportLocked')"></p>
           <p class="hint is-warn" x-show="listing && !activeMatches.length" x-text="t('me.boxImportListing')"></p>
         </div>
-        <button class="btn btn-primary btn-block" :disabled="!boxImportPreview || busy || activeMatches.length" @click="importBox()" x-text="t('me.boxImportApply')"></button>
+        <button class="btn btn-primary btn-block" :disabled="!boxImportPreview || busy || activeMatches.length > 0" @click="importBox()" x-text="t('me.boxImportApply')"></button>
         <button class="sheet-alt" @click="openImageBoxImport()">
           <svg class="icon icon-sm" aria-hidden="true"><use :href="imageImportIcons + '#cards'"></use></svg><span x-text="t('imageImport.entry')"></span>
         </button>
