@@ -37,6 +37,59 @@ describe('PostgreSQL 真实事务与业务约束', { concurrency: false }, () =>
   beforeEach(async () => { await db.exec('TRUNCATE public.accounts CASCADE; TRUNCATE swap_private.rate_limits;'); });
   after(async () => { await db?.close(); });
 
+  it('新鲜度先于交换数量、旧需求信用和回池补偿，先给新来的需求匹配', async () => {
+    await bind('old'); await bind('fresh'); await bind('actor');
+    await publish('old', { 1: 1, 2: 1, 3: 1 }, [17, 18, 19]);
+    await publish('fresh', { 1: 1 }, [17]);
+    await db.exec("UPDATE public.listings SET created_at=now()-interval '72 hours',priority_boost_until=now()+interval '24 hours' WHERE account_id='anon:old'; UPDATE public.players SET credit=150 WHERE account_id='anon:old'; UPDATE public.players SET credit=30 WHERE account_id='anon:fresh';");
+    const result=await publish('actor', { 17: 1, 18: 1, 19: 1 }, [1, 2, 3]);
+    assert.equal(result.matches[0].pairs.length, 1);
+    assert.equal((await scalar('SELECT account_b FROM public.matches WHERE id=$1', [result.matches[0].id])).account_b, 'anon:fresh');
+    assert.equal(result.matches.reduce((n,m)=>n+m.pairs.length,0),3);
+  });
+
+  it('1、6、24、48 小时边界逐档优先，旧需求不会因信用和补偿跨档插队', async () => {
+    for (const hours of [1, 6, 24, 48]) {
+      await db.exec('TRUNCATE public.accounts CASCADE; TRUNCATE swap_private.rate_limits;');
+      await bind('old'); await bind('fresh'); await bind('actor');
+      await publish('old', { 1: 1 }, [17]);
+      await publish('fresh', { 1: 1 }, [17]);
+      // 同一事务保证 now() 一致，覆盖恰好落在边界的旧需求。
+      await db.exec('BEGIN');
+      try {
+        await db.query("UPDATE public.listings SET created_at=now()-$1*interval '1 hour',priority_boost_until=now()+interval '24 hours' WHERE account_id='anon:old'", [hours]);
+        await db.query("UPDATE public.listings SET created_at=now()-$1*interval '1 hour'+interval '1 second' WHERE account_id='anon:fresh'", [hours]);
+        const result=await publish('actor', { 17: 1 }, [1]);
+        assert.equal((await scalar('SELECT account_b FROM public.matches WHERE id=$1', [result.matches[0].id])).account_b, 'anon:fresh');
+        await db.exec('COMMIT');
+      } catch(error) { await db.exec('ROLLBACK'); throw error; }
+    }
+  });
+
+  it('同档保留多对互换优先；其余评分相同时优先较新发布的需求', async () => {
+    await bind('old'); await bind('fresh'); await bind('actor');
+    await publish('old', { 1: 1, 2: 1 }, [17, 18]);
+    await publish('fresh', { 1: 1 }, [17]);
+    await db.exec("UPDATE public.listings SET created_at=now()-interval '30 minutes' WHERE account_id='anon:old'");
+    let result=await publish('actor', { 17: 1, 18: 1 }, [1, 2]);
+    assert.equal((await scalar('SELECT account_b FROM public.matches WHERE id=$1', [result.matches[0].id])).account_b, 'anon:old');
+    await db.exec('TRUNCATE public.accounts CASCADE; TRUNCATE swap_private.rate_limits;');
+    await bind('old'); await bind('fresh'); await bind('actor');
+    await publish('old', { 1: 1 }, [17]); await publish('fresh', { 1: 1 }, [17]);
+    await db.exec("UPDATE public.listings SET created_at=now()-interval '30 minutes' WHERE account_id='anon:old'");
+    result=await publish('actor', { 17: 1 }, [1]);
+    assert.equal((await scalar('SELECT account_b FROM public.matches WHERE id=$1', [result.matches[0].id])).account_b, 'anon:fresh');
+  });
+
+  it('没有新需求时，较旧的互补需求依然正常参与匹配', async () => {
+    await bind('old'); await bind('actor');
+    await publish('old', { 1: 1 }, [17]);
+    await db.exec("UPDATE public.listings SET created_at=now()-interval '7 days' WHERE account_id='anon:old'");
+    const result=await publish('actor', { 17: 1 }, [1]);
+    assert.equal(result.matches.length,1);
+    assert.equal((await scalar('SELECT account_b FROM public.matches WHERE id=$1', [result.matches[0].id])).account_b, 'anon:old');
+  });
+
   it('天空岛和世界树供需互补也不能匹配，等待人数与供需按各自分区统计', async () => {
     await bind('celestia', '198765432');
     await bind('irminsul', '598765432');
