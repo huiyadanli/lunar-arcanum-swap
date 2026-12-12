@@ -59,18 +59,30 @@
         <div class="field-label" id="trade-note-label" x-text="t('publish.note')"></div>
         <div class="preset-chips" role="group" aria-labelledby="trade-note-label" aria-describedby="trade-time-hint">
           <template x-for="k in presetKeys" :key="k">
-            <button type="button" :class="{ on: note.preset === k }" :aria-pressed="note.preset === k"
-                    @click="note.preset = note.preset === k ? null : k" x-text="t('presets.' + k)"></button>
+            <button type="button" :class="{ on: note.preset === k && !note.text.trim() }" :aria-pressed="note.preset === k && !note.text.trim()"
+                    @click="note.preset = note.preset === k && !note.text.trim() ? null : k; note.text = ''" x-text="t('presets.' + k)"></button>
           </template>
         </div>
-        <div class="field-label" id="trade-time-label" x-text="t('publish.tradeTime')"></div>
-        <div class="preset-chips" role="group" aria-labelledby="trade-time-label" aria-describedby="trade-time-hint">
-          <template x-for="k in timePresetKeys" :key="k">
-            <button type="button" :class="{ on: note.preset === k }" :aria-pressed="note.preset === k"
-                    @click="note.preset = note.preset === k ? null : k" x-text="t('presets.' + k)"></button>
-          </template>
-        </div>
-        <p class="hint" id="trade-time-hint" x-text="t('publish.noteHint')"></p>
+        <!-- B站账号可自定义留言，不再提供固定时段；匿名账号保持预设白名单。 -->
+        <template x-if="accountType === 'bili'">
+          <div class="note-field publish-note-field" :class="{ 'is-bad': [...note.text.trim()].length > noteTextMax }">
+            <textarea rows="2" :maxlength="noteTextMax" :placeholder="t('publish.notePlaceholder')" :aria-label="t('publish.noteCustom')"
+                      aria-describedby="trade-time-hint" x-model="note.text" @input="note.preset = null"></textarea>
+            <span class="counter" x-text="[...note.text.trim()].length + '/' + noteTextMax"></span>
+          </div>
+        </template>
+        <template x-if="accountType !== 'bili'">
+          <div>
+            <div class="field-label" id="trade-time-label" x-text="t('publish.tradeTime')"></div>
+            <div class="preset-chips" role="group" aria-labelledby="trade-time-label" aria-describedby="trade-time-hint">
+              <template x-for="k in timePresetKeys" :key="k">
+                <button type="button" :class="{ on: note.preset === k }" :aria-pressed="note.preset === k"
+                        @click="note.preset = note.preset === k ? null : k" x-text="t('presets.' + k)"></button>
+              </template>
+            </div>
+          </div>
+        </template>
+        <p class="hint" id="trade-time-hint" x-text="t(accountType === 'bili' ? 'publish.noteHintBili' : 'publish.noteHint')"></p>
         <p class="hint" x-text="quotaLeft ? t('publish.quota', { n: quotaLeft, minutes: cooldownMinutes }) : t('publish.quotaUsed', { time: quotaTimeLeft })"></p>
         <button class="btn btn-primary btn-block btn-shine" :disabled="busy || !quotaLeft" :aria-busy="busy" @click="doPublish()"
                 x-text="t('publish.go')"></button>

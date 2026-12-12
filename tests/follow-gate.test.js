@@ -33,7 +33,7 @@ before(async () => {
   assert.ok(start >= 0 && end > start);
   createApp = runInNewContext(`(${source.slice(start, end)})`, {
     storage: { get: (_key, fallback) => fallback }, platform,
-    CARDS: [], CARD_COUNT: 22, LANGS: [], SERVERS: {}, QUICK_NOTE_PRESETS: [], TRADE_TIME_PRESETS: [], REASONS: [],
+    CARDS: [], CARD_COUNT: 22, LANGS: [], SERVERS: {}, QUICK_NOTE_PRESETS: [], TRADE_TIME_PRESETS: [], NOTE_TEXT_MAX: 30, REASONS: [],
     dev: {}, ONLINE_BACKEND: false, imageImportIcons: '', miyousheGuideImage: '', rid4: () => 'TEST', detectLang: () => 'zh-CN',
     matchMedia: () => ({ matches: false }), moonPath: () => {}, canStartTrade: () => {}, matchStatus: () => {},
     maskUid: value => value,

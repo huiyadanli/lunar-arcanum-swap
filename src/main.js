@@ -15,7 +15,7 @@ import { renderExchangeCard } from './lib/exchange-card.js';
 import { pickTagline } from './data/taglines.js';
 import { getNamecardSelection, hasNamecardSelection } from './lib/namecard-selection.js';
 import { hasWaitingCards, canStartTrade, matchStatus } from './lib/trade-state.js';
-import { QUICK_NOTE_PRESETS, TRADE_TIME_PRESETS, TRADE_NOTE_PRESETS, isPresetNote, isTimePresetNote } from './lib/trade-notes.js';
+import { QUICK_NOTE_PRESETS, TRADE_TIME_PRESETS, TRADE_NOTE_PRESETS, NOTE_TEXT_MAX, isPresetNote, isTextNote, isTimePresetNote } from './lib/trade-notes.js';
 import { statePollDelay } from './lib/state-polling.js';
 import { publishCooldownMs } from './lib/publish-cooldown.js';
 import { platform, copyText, normalizeAvatarUrl } from './platform/index.js';
@@ -62,6 +62,7 @@ function app() {
     servers: SERVERS,
     presetKeys: QUICK_NOTE_PRESETS,
     timePresetKeys: TRADE_TIME_PRESETS,
+    noteTextMax: NOTE_TEXT_MAX,
     reasons: REASONS,
     dev,
     platform,
@@ -110,7 +111,7 @@ function app() {
     revealing: null,
     platformDialog: null,
     syncState: 'synced',
-    note: { preset: null },
+    note: { preset: null, text: '' },
     followCache: null,
     authorInfo: null,
     uidPeek: false,
@@ -730,12 +731,17 @@ function app() {
     // ---------- 发布（设计文档 6.3.3） ----------
     openPublish() {
       if (this.publishBlocker || this.listing) return;
-      this.note = { preset: null };
+      this.note = { preset: null, text: '' };
       this.sheet = 'publish';
     },
     async doPublish() {
       if (this.busy) return;
-      const note = TRADE_NOTE_PRESETS.includes(this.note.preset) ? { preset: this.note.preset } : null;
+      // B站账号可写自定义留言（优先于快捷短语）且不提供固定时段；匿名账号仍只能选预设。
+      const bili = this.accountType === 'bili';
+      const text = bili ? this.note.text.trim() : '';
+      const presets = bili ? QUICK_NOTE_PRESETS : TRADE_NOTE_PRESETS;
+      const note = text ? { text } : presets.includes(this.note.preset) ? { preset: this.note.preset } : null;
+      if (note?.text && !isTextNote(note)) return this.toast(this.t('publish.noteTooLong', { n: NOTE_TEXT_MAX }), { error: true });
       this.busy = true;
       try {
         if (!this.session) {
@@ -753,6 +759,7 @@ function app() {
         }
       } catch (e) {
         if (e.code === 'DAILY_LIMIT') this.toast(this.t('publish.quotaUsed', { time: this.timeLeft(e.retryAt) }));
+        else if (e.code === 'NOTE_REJECTED' || e.code === 'NOTE_TEXT_FORBIDDEN') this.toast(this.t(`publish.${e.code === 'NOTE_REJECTED' ? 'noteRejected' : 'noteBiliOnly'}`), { ms: 4200, error: true });
         else this.showApiError(e);
       } finally {
         this.busy = false;
@@ -763,7 +770,8 @@ function app() {
       this.busy = true;
       try {
         await api.editListing({ give: this.giveMap, want: this.wantList,
-          note: isPresetNote(this.listing.note) ? { preset: this.listing.note.preset } : null });
+          note: isPresetNote(this.listing.note) ? { preset: this.listing.note.preset }
+            : isTextNote(this.listing.note) ? { text: this.listing.note.text } : null });
         await this.refresh(true);
         this.toast(this.t('common.done'));
       } catch (error) {
@@ -822,8 +830,9 @@ function app() {
     },
     canStartTrade,
     matchStatus,
-    // 快捷留言是一句话；固定时段是"有空的时间"，不能当留言展示。
+    // 快捷留言与自定义留言是一句话；固定时段是"有空的时间"，不能当留言展示。
     noteText(note) {
+      if (isTextNote(note)) return note.text;
       return isPresetNote(note) && !isTimePresetNote(note) ? this.t(`presets.${note.preset}`) : '';
     },
     timeText(note, who = 'partner') {

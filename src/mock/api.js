@@ -6,7 +6,7 @@
 import { storage } from '../lib/storage.js';
 import { maskUid } from '../lib/uid.js';
 import { publishQuota } from '../lib/publish-cooldown.js';
-import { TRADE_NOTE_PRESETS, isPresetNote } from '../lib/trade-notes.js';
+import { TRADE_NOTE_PRESETS, isPresetNote, isTextNote } from '../lib/trade-notes.js';
 import { dev } from './dev.js';
 
 const ACTIVE_SCAN_MAX = 3;
@@ -74,6 +74,15 @@ function view(m) {
   const active = m.status === 'matched' || m.status === 'confirming';
   const { uid, ...partner } = m.partner;
   return { ...m, partner: m.revealed && active ? { ...partner, uid } : partner };
+}
+
+// 与后端一致：预设白名单人人可用，自定义文本仅 B站账号可用。
+function mockNote(db, note) {
+  if (note == null) return null;
+  if (isPresetNote(note)) return { preset: note.preset };
+  if (!isTextNote(note) || /https?:|www\.|\b1[3-9]\d{9}\b/i.test(note.text)) throw new ApiError('NOTE_REJECTED');
+  if (db.session?.accountType !== 'bili') throw new ApiError('NOTE_TEXT_FORBIDDEN');
+  return { text: note.text.trim() };
 }
 
 function fakePartner(server, note) {
@@ -148,8 +157,7 @@ export const api = {
     if (!quotaLeft(db)) throw new ApiError('DAILY_LIMIT', { retryAt: quotaOf(db).resetAt });
     if (db.listing) throw new ApiError('LISTING_EXISTS');
     if (db.matches.some(m => ['matched', 'confirming'].includes(m.status))) throw new ApiError('ACTIVE_EXCHANGE');
-    if (note != null && !isPresetNote(note)) throw new ApiError('NOTE_REJECTED');
-    note = note == null ? null : { preset: note.preset };
+    note = mockNote(db, note);
     db.listing = { id: rid(), give: { ...give }, want: [...want], note, server, mode, createdAt: Date.now() };
     db.quotaUsedAt = Date.now();
     const created = [];
@@ -167,8 +175,7 @@ export const api = {
     await delay(250);
     const db = load();
     if (!db.listing) throw new ApiError('NO_LISTING');
-    if (note != null && !isPresetNote(note)) throw new ApiError('NOTE_REJECTED');
-    note = note == null ? null : { preset: note.preset };
+    note = mockNote(db, note);
     Object.assign(db.listing, { give: { ...give }, want: [...want], note });
     save(db);
     return db.listing;

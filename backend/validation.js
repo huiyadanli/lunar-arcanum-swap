@@ -1,6 +1,6 @@
 import { ApiError } from './errors.js';
 import { resolveUid, SERVERS } from '../src/lib/uid.js';
-import { TRADE_NOTE_LABELS, isPresetNote } from '../src/lib/trade-notes.js';
+import { TRADE_NOTE_LABELS, NOTE_TEXT_MAX, isPresetNote } from '../src/lib/trade-notes.js';
 
 export const PRESETS = Object.keys(TRADE_NOTE_LABELS);
 export const REASONS = ['no_friend', 'no_response', 'no_card', 'changed_mind', 'self', 'other'];
@@ -25,6 +25,14 @@ export function note(value) {
   if (value === undefined || value === null) return null;
   const item = object(value);
   if (isPresetNote(item)) return { preset: item.preset };
+  // 自定义留言只能单独提交；是否为 B站账号由数据库按身份校验（匿名返回 NOTE_TEXT_FORBIDDEN）。
+  if (Object.keys(item).length === 1 && typeof item.text === 'string') {
+    // 过滤按 NFKC 规范化后的文本判断（防全角绕过），保存时保留用户原文的中文标点。
+    const original = item.text.trim();
+    try { text(item.text, NOTE_TEXT_MAX); } catch { invalid('NOTE_REJECTED'); }
+    if ([...original].length > NOTE_TEXT_MAX) invalid('NOTE_REJECTED');
+    return { text: original };
+  }
   invalid('NOTE_REJECTED');
 }
 export function profile(value) {

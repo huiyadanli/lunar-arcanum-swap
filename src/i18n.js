@@ -86,6 +86,9 @@ const zh = {
   publish: {
     title: '确认换牌需求', note: '给对方的留言（可选）', tradeTime: '或选择你有空的换牌时间段',
     noteHint: '留言或有空时间段任选一项，再次点击可取消；对方会看到「有空时间」',
+    noteCustom: '自定义留言', notePlaceholder: '或者自己写一句（最多 30 字）',
+    noteHintBili: '选一句快捷留言或自己写一句，匹配成功后对方可见；请勿留联系方式或链接',
+    noteTooLong: '留言最多 {n} 个字', noteRejected: '留言包含联系方式或链接，请修改后再发布', noteBiliOnly: '自定义留言仅限 B站登录用户',
     availablePartner: 'TA 有空换牌：{time}', availableSelf: '我有空换牌：{time}', quota: '当前可发布 {n} 次，发布后冷却 {minutes} 分钟',
     quotaUsed: '发布冷却中，{time} 后恢复', go: '确认并找人换牌',
   },
@@ -262,6 +265,9 @@ const en = {
   publish: {
     title: 'Confirm trade request', note: 'Note to your partner (optional)', tradeTime: 'Or pick when you are free to trade',
     noteHint: 'Choose one note or free time slot. Tap again to clear. Your partner will see it as your free time.',
+    noteCustom: 'Custom note', notePlaceholder: 'Or write your own (up to 30 characters)',
+    noteHintBili: 'Pick a quick note or write your own. Your partner sees it after a match. No contact info or links.',
+    noteTooLong: 'Notes can be up to {n} characters', noteRejected: 'Your note contains contact info or a link. Please edit it and try again.', noteBiliOnly: 'Custom notes are only available when signed in with Bilibili',
     availablePartner: 'Free to trade: {time}', availableSelf: 'I\'m free to trade: {time}', quota: '{n} publish available · {minutes}-minute cooldown after publishing',
     quotaUsed: 'Publishing cooldown · available in {time}', go: 'Confirm & find a partner',
   },

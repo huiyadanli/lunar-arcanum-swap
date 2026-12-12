@@ -327,6 +327,9 @@ textarea:focus, .text-input:focus { border-color: var(--arcane); }
 .note-field { position: relative; }
 .note-field .counter { position: absolute; right: 10px; top: 46px; font-size: 11px; color: var(--text-3); }
 .note-field.is-bad textarea { border-color: var(--bad); }
+.publish-note-field { margin-top: 10px; }
+.publish-note-field textarea { display: block; padding-right: 52px; }
+.publish-note-field .counter { top: auto; bottom: 8px; }
 .listing-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 8px 0; }
 .chips-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 

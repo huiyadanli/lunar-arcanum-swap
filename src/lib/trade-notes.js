@@ -1,4 +1,4 @@
-// 快捷留言与新增的固定时段共用预设白名单，不接受自由文本。
+// 快捷留言与固定时段共用预设白名单；自定义文本仅 B站账号可用（数据库按账号类型兜底）。
 export const QUICK_NOTE_PRESETS = ['online_tonight', 'anytime', 'weekday_night', 'weekend'];
 export const TRADE_TIME_PRESETS = [
   'time_morning', 'time_noon', 'time_afternoon',
@@ -18,6 +18,14 @@ export const TRADE_NOTE_LABELS = {
   weekday_night: { 'zh-CN': '工作日晚上', en: 'Weekday evenings' },
   weekend: { 'zh-CN': '周末全天在线', en: 'Online all weekend' },
 };
+
+export const NOTE_TEXT_MAX = 30;
+
+export function isTextNote(note) {
+  return note !== null && typeof note === 'object' && !Array.isArray(note)
+    && Object.keys(note).length === 1 && typeof note.text === 'string'
+    && note.text.trim() !== '' && [...note.text.trim()].length <= NOTE_TEXT_MAX;
+}
 
 export function isTimePresetNote(note) {
   return isPresetNote(note) && TRADE_TIME_PRESETS.includes(note.preset);
