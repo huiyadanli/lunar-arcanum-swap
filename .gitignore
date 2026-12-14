@@ -6,6 +6,10 @@ dist/
 npm-debug.log*
 output/
 .secrets/
+.dev.vars*
+.wrangler/
+wrangler.local.jsonc
+wrangler.*.local.jsonc
 cloudfunctions/*/index.js
 
 docs/assets

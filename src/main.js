@@ -52,6 +52,8 @@ function app() {
   let imageController = null;
   let imageRevision = 0;
   let refreshing = null;
+  let unchanged = 0;
+  let previousActivity;
   const SHEET_LEAVE_MS = 260; // 略长于 CSS 中抽屉的离场过渡
   return {
     // ---------- 常量 ----------
@@ -221,7 +223,10 @@ function app() {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') { this.flushCloudSync(); this.pollState(); }
         if (document.visibilityState === 'visible' && this.sheet === 'follow') this.recheckFollow(true).catch(error => this.showApiError(error, { background: true }));
-        if (document.visibilityState === 'visible') this.refresh(true).catch(error => this.showApiError(error, { background: true }));
+        if (document.visibilityState === 'visible') {
+          unchanged = 0;
+          this.refresh().catch(error => this.showApiError(error, { background: true }));
+        }
       });
 
       window.addEventListener('hashchange', () => this.parseRoute(true));
@@ -267,24 +272,26 @@ function app() {
 
     // ---------- 身份（设计文档 3.3、3.4） ----------
     async setupIdentity() {
-      if (ONLINE_BACKEND) {
-        const config = await api.init();
-        this.platform.authorMid = config.authorMid;
-      }
+      const start = async (provider, credential) => {
+        const trade = this.route === 'trade' || /^#\/?trade(?:\/|$)/.test(location.hash);
+        const session = await api.createSession(provider, credential, { light: !trade });
+        if (ONLINE_BACKEND) this.platform.authorMid = await api.getAuthorMid();
+        return session;
+      };
       if (this.platform.env === 'standalone') {
         this.accountType = 'anon';
-        if (ONLINE_BACKEND) this.session = await api.createSession('anon');
+        if (ONLINE_BACKEND) this.session = await start('anon');
         return;
       }
       const probe = await this.platform.probeLogin();
       if (!probe.loggedIn) {
         this.accountType = 'anon';
         this.loginHint = true;
-        if (ONLINE_BACKEND) this.session = await api.createSession('anon');
+        if (ONLINE_BACKEND) this.session = await start('anon');
         return;
       }
       this.accountType = 'bili';
-      const s = await api.createSession('bili', probe.cred);
+      const s = await start('bili', probe.cred);
       if (!probe.cred && s.credential) {
         try {
           await this.platform.cloud.set({ cred: s.credential });
@@ -471,6 +478,9 @@ function app() {
       const apply = () => {
         this.route = route;
         this.param = p || null;
+        if (this.ready && route === 'trade' && api.needsHistory?.()) {
+          this.refresh(true).catch(error => this.showApiError(error));
+        }
         this.sheet = null;
         window.scrollTo(0, 0);
         // 新玩家先走完引导，进入 Box 页后再打开导入抽屉。
@@ -744,9 +754,11 @@ function app() {
       if (note?.text && !isTextNote(note)) return this.toast(this.t('publish.noteTooLong', { n: NOTE_TEXT_MAX }), { error: true });
       this.busy = true;
       try {
-        if (!this.session) {
+        // 在线凭据恢复失败时按原渠道重试，避免把 Toy 用户的需求发布到新匿名账号。
+        if (ONLINE_BACKEND && !this.session) await this.setupIdentity();
+        if (!ONLINE_BACKEND && !this.session) {
           const s = await api.createSession('anon');
-          this.session = ONLINE_BACKEND ? { accountType: 'anon' } : { token: s.token, accountType: 'anon' };
+          this.session = { token: s.token, accountType: 'anon' };
         }
         const res = await api.publish({ give: this.giveMap, want: this.wantList, note, server: this.serverKey, mode: this.mode });
         this.onboardHint = null;
@@ -792,6 +804,10 @@ function app() {
       refreshing = (async () => {
         const background = !fresh && this.ready;
         const s = await api.getState(this.serverKey, { light: background, background });
+        const activity = JSON.stringify([s.listing?.id, s.listing?.version, s.quotaLeft,
+          s.matches.filter(m => ACTIVE.includes(m.status)).map(m => [m.id, m.status, m.revealed, m.partnerRevealed, m.myConfirm?.at])]);
+        unchanged = background && previousActivity === activity ? unchanged + 1 : 0;
+        previousActivity = activity;
         Object.assign(this, { listing: s.listing, matches: s.matches, quotaLeft: s.quotaLeft, resetAt: s.resetAt, completedCount: s.completedCount });
         this.quotaClock = Date.now();
         if (ONLINE_BACKEND) {
@@ -807,7 +823,7 @@ function app() {
     pollState() {
       clearTimeout(this._pollTimer);
       const delay = statePollDelay({ listing: this.listing, matches: this.matches, quotaLeft: this.quotaLeft,
-        resetAt: this.resetAt, visible: document.visibilityState === 'visible' });
+        resetAt: this.resetAt, visible: document.visibilityState === 'visible', unchanged });
       if (delay === null) return;
       this._pollTimer = setTimeout(async () => {
         if (document.visibilityState === 'visible' && !this.busy) {

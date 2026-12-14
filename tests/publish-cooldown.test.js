@@ -22,6 +22,9 @@ test('空闲冷却只安排到期刷新；活跃轮询不推迟到期检查，�
   assert.equal(statePollDelay({ ...cooldown, matches: [{ status: 'matched' }] }), 10000);
   assert.equal(statePollDelay({ ...cooldown, visible: false }), null);
   assert.equal(statePollDelay({ ...cooldown, quotaLeft: 1 }), null);
+  assert.equal(statePollDelay({unchanged:3,matches:[{status:'matched'}]}),30000);
+  assert.equal(statePollDelay({unchanged:3,listing:{give:{2:1},want:[3]}}),60000);
+  assert.equal(statePollDelay({...cooldown,unchanged:3,resetAt:now+800,matches:[{status:'matched'}]}),800);
   assert.equal(statePollDelay({ ...cooldown, resetAt: now - 1 }), 10000);
 });
 

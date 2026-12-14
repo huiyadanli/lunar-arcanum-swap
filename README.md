@@ -30,3 +30,11 @@ npm run dev
 ```
 
 运行 `npm run build` 生成前端构建产物，输出目录为 `dist/`。
+
+## Cloudflare 后端
+
+[线上独立站](https://lunar.bettergi.com/) · [健康检查](https://lunar.bettergi.com/health) · [迁移记录与回退说明](docs/operations/2026-12-13-cloudflare-cutover.md)
+
+新后端位于 [cf/](cf/)，采用 Workers、D1 和定时触发器。详见 [Cloudflare 部署与旧库迁移指南](docs/cloudflare-deployment.md)。保留原账号时使用 `--legacy`，先导出、演练并核对数据，再开放新站。
+
+使用 Node.js 24，在仓库根目录执行 `npm ci`、`npm run cf:init`、`npm run cf:db`、`npm run cf:dev`，第二个终端执行 `npm run dev:cf`。运行 `npm run test:cf` 可验证迁移、并发匹配和结算。原 [CloudBase 后端](backend/README.md) 和 `dev:online` 保留作为回退路径。

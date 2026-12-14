@@ -8,6 +8,17 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:cf": "vite --mode cf --host 127.0.0.1",
+    "build:cf": "node scripts/cf-production.mjs build",
+    "cf:init": "node scripts/cf-config.mjs",
+    "cf:db": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc",
+    "cf:dev": "wrangler dev --local --config wrangler.local.jsonc --test-scheduled",
+    "cf:check": "wrangler deploy --dry-run --config wrangler.local.jsonc --outdir output/cf-worker",
+    "cf:prepare": "node scripts/cf-production.mjs prepare",
+    "cf:preview": "node scripts/cf-production.mjs preview",
+    "cf:deploy": "node scripts/cf-production.mjs deploy",
+    "cf:migrate": "node --max-old-space-size=4096 scripts/cf-uid-import.mjs",
+    "test:cf": "node --test tests/cf-*.test.js",
     "dev:online": "vite --mode online --host 127.0.0.1",
     "build": "vite build",
     "build:online": "vite build --mode online",
@@ -23,7 +34,8 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
     "esbuild": "^0.27.3",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "wrangler": "4.173.1"
   },
   "dependencies": {
     "@cloudbase/js-sdk": "^3.11.0",
