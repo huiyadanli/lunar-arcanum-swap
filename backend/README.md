@@ -1,17 +1,17 @@
-# 后端开发与部署
+# 腾讯云 CloudBase 后端开发与部署（回退用）
 
 附加只读管理后台的入口、密码配置、数据库名单登记及接口说明见 [管理后台](../docs/admin-console.md)。该功能使用独立只读 RPC，不接入现有匹配、结算或维护流程。
 
-当前已实现并部署 11 个接口、PostgreSQL 匹配事务、信用结算、申诉冲正与定时维护。UID 允许重复填写，需求、配额、库存占用和权限均按交换账号独立处理。前端通过 `npm run dev:online` 连接已部署 API，默认 `npm run dev` 继续使用模拟后端。
+旧后端已实现 11 个接口、PostgreSQL 匹配事务、信用结算、申诉冲正与定时维护。UID 允许重复填写，需求、配额、库存占用和权限均按交换账号独立处理。前端通过 `npm run dev:cloudbase` 连接已部署 API，默认 `npm run dev` 继续使用模拟后端。
 
 API 根地址：`https://lunar-arcanum-swap-d9cl8ad90b4e4-1252025612.ap-shanghai.app.tcloudbase.com/api/v1`。可通过 [配置接口](https://lunar-arcanum-swap-d9cl8ad90b4e4-1252025612.ap-shanghai.app.tcloudbase.com/api/v1/config) 检查服务；业务接口需要真实 CloudBase 会话。
 
 ## 本地开发
 
-本地前端连接线上后端：
+仅在腾讯云服务已恢复时，使用以下命令连接旧网关。构建对应前端请执行 `npm run build:cloudbase`。
 
 ```powershell
-npm run dev:online
+npm run dev:cloudbase
 ```
 
 打开终端显示的本地地址（默认 `http://127.0.0.1:5173/`），即可通过页面执行真实操作。此模式只使用公开配置和 Web SDK 会话，不需要本地后端运行配置。普通窗口与无痕窗口可以作为两个独立账号测试；操作会写入线上数据库，并受真实额度限制。
@@ -111,7 +111,7 @@ npx --yes --package @cloudbase/cli@3.9.2 tcb fn deploy swap-maintenance --instal
 
 CLI 会把 JSON 形态的环境变量解析为对象，因此发布脚本将签票私钥拆成 PEM 与 key ID 两个字符串字段，未将密钥写进代码包。不要把 `.secrets` 中的实际发布配置提交到 Git。
 
-待接入事项：当前体验版拒绝添加 `www.bilibili.com` 安全域名，真实 B站来源的认证预检返回 403，API 预检也未返回允许来源头。正式接入 Toy / 外站前需在支持安全域名配置的套餐中添加实际来源；本次没有变更付费套餐。UP主 mid 已配置为 `3546777483479879`，本地运行配置与发布配置已同步。本地 localhost / 127.0.0.1 的认证及 API 预检已通过，online 前端模式可直接测试匿名交换流程。
+待接入事项：当前体验版拒绝添加 `www.bilibili.com` 安全域名，真实 B站来源的认证预检返回 403，API 预检也未返回允许来源头。正式接入 Toy / 外站前需在支持安全域名配置的套餐中添加实际来源；本次没有变更付费套餐。UP主 mid 已配置为 `3546777483479879`，本地运行配置与发布配置已同步。本地 localhost / 127.0.0.1 的认证及 API 预检已通过，cloudbase 前端模式用于测试匿名交换流程。
 
 ## 验证
 
@@ -123,12 +123,12 @@ npm test
 # 本地 HTTP 服务连接真实云数据库：
 npm run test:backend:cloud
 # 直接验证当前已部署的线上 API，无需手动启动本地后端：
-npm run test:backend:online
+npm run test:backend:cloudbase
 # 如需验证其他部署地址：
 node scripts/check-backend-cloud.mjs --url https://实际网关域名/api/v1
 ```
 
-`test:backend:cloud` 和 `test:backend:online` 都需要本机已有 `.secrets/backend.runtime.json`；线上验证成功时输出 `"ok": true` 和 `"mode": "deployed-api"`。
+`test:backend:cloud` 和 `test:backend:cloudbase` 都需要本机已有 `.secrets/backend.runtime.json`；线上验证成功时输出 `"ok": true` 和 `"mode": "deployed-api"`。
 
 常规测试使用 PGlite 执行实际 PostgreSQL 迁移和事务，覆盖账号隔离、重复 UID、额度、占用、部分完成、申诉冲正、超时、幂等及 HTTP 输入边界。云端联调会创建独立测试身份，验证真实匿名 / 自定义登录、并发匹配和数据库权限，结束后撤回测试身份的等待需求；不要将该命令作为每次前端构建的一部分。
 

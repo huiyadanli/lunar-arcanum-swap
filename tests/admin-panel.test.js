@@ -78,7 +78,7 @@ test('从用户、需求或反馈切换到配对时，请求开始前不再按�
 
 test('线上管理请求复用真实会话，独立加载，不改变个人缓存和全站 pending', async () => {
   const requests = [], pending = [], local = new Map();
-  const api = createOnlineApi({ apiBase: 'https://test/api/v1', storage: { get: key => local.get(key), set: (key, value) => local.set(key, value) }, uuid: () => 'device-test-123',
+  const api = createOnlineApi({ apiBase: 'https://test/api/v1', useCloudBase: true, storage: { get: key => local.get(key), set: (key, value) => local.set(key, value) }, uuid: () => 'device-test-123',
     createAuth: async () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'real-token' } } }), onAuthStateChange() {} } }),
     fetcher: async (url, request) => {
       requests.push({ url, request });

@@ -1,7 +1,7 @@
 # LunarArcanumSwap — 更好的原神 · 月谕圣牌交换站 设计文档
 
 > 版本：v0.7（精简并同步实现现状）· 更新：2026-11-13
-> 状态：前端已实现（`npm run dev` 用模拟后端，`npm run dev:online` 连接已部署的 CloudBase API）；后端 11 个接口、PostgreSQL 事务与定时维护已部署。
+> 状态：前端已实现（`npm run dev` 用模拟后端，`npm run dev:online` 连接 Cloudflare Workers + D1）。本文中的 PostgreSQL 和腾讯云架构保留作回退参考，当前部署见[Cloudflare 指南](cloudflare-deployment.md)。
 > 相关文档：[后端概要设计](cloudbase-backend-design.md) · [后端说明与发布](../backend/README.md) · [Box 字母码](box-code.md) · [Toy SDK 能力](toy-js-sdk-abilities.md) · 图片导入：[自适应识别](miyoushe-box-import-flexible.md)、[宽高归一化](miyoushe-box-import-adaptive.md)、[素材准备](miyoushe-box-import.md)
 > 当文档与代码不一致时，以代码和 [后端说明](../backend/README.md) 为准。
 
@@ -133,7 +133,7 @@ SDK 由 `toy-sdk-loader.js` 按域名动态加载（不再用构建变量区分�
 
 - 同一份 `vite build`（`base: './'`，相对路径，可部署在域名根或 `/toy/<slug>/` 子路径）；`npm run build:online` 连接线上 API。构建后自动把 `dist` 打包为 `output/dist.zip`（online 模式为 `dist-online.zip`）。
 - 全部资源本地打包（Cinzel woff2 子集、Alpine 本地副本），不依赖外部 CDN。
-- 后端 API 根地址由 `VITE_API_BASE_URL`（`.env.online`）配置。B站 / 外站来源的网关安全域名尚待配置，见 [后端说明](../backend/README.md)。
+- 默认使用 `VITE_WORKER_API_BASE_URL`（`.env`）。腾讯云回退构建 `npm run build:cloudbase` 使用 `VITE_CLOUDBASE_API_BASE_URL`（`.env.cloudbase`），见[后端说明](../backend/README.md)。
 
 ---
 
@@ -269,7 +269,7 @@ src/
 ├─ config.js                # ONLINE_BACKEND / API_BASE_URL（由 Vite mode 决定，不接受 URL 参数切换）
 ├─ i18n.js
 ├─ data/cards.js
-├─ api/{index,online}.js    # 按模式选择模拟或线上 API；online 含 CloudBase 会话、幂等键、请求计数
+├─ api/{index,online}.js    # 按模式选择模拟或线上 API；online 含 Worker 和 CloudBase 会话、幂等键、请求计数
 ├─ mock/{api,dev,toy-sdk}.js# 模拟后端与模拟 Toy SDK（本地开发）
 ├─ platform/{index,toy-sdk-loader,exchange-site}.js
 ├─ lib/                     # uid, box-code, storage, trade-state, trade-notes, state-polling,

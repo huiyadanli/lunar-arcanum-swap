@@ -1,10 +1,10 @@
 // localStorage 的安全封装：隐私模式或被禁用时静默降级为内存存储。
 
-import { ONLINE_BACKEND, API_BASE_URL } from '../config.js';
+import { ONLINE_BACKEND, API_BASE_URL, CLOUDBASE_BACKEND } from '../config.js';
 
 // 保留原型数据；不同线上 API 的 Box、UID 和偏好也各自独立。
 // 迁移期间可显式指定旧 API 命名空间，在同一站点继续使用原来的 Box 和偏好。
-const storageBase = import.meta.env?.VITE_LEGACY_API_BASE_URL || API_BASE_URL;
+const storageBase = (!CLOUDBASE_BACKEND && import.meta.env?.VITE_LEGACY_API_BASE_URL) || API_BASE_URL;
 const PREFIX = ONLINE_BACKEND ? `las.online.${encodeURIComponent(storageBase)}.` : 'las.';
 const memory = new Map();
 

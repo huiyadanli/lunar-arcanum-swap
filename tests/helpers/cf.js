@@ -53,7 +53,6 @@ export async function fixture(t) {
   const online = (map, options = {}) =>
     createOnlineApi({
       apiBase: base,
-      cfBuild: true,
       storage: { get: (k) => map.get(k), set: (k, v) => map.set(k, v) },
       fetcher,
       ...options,

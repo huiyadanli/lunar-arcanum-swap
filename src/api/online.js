@@ -29,7 +29,7 @@ export function normalizeState(state) {
     quotaLeft: state.quota.left, resetAt: state.quota.resetAt, completedCount: state.me.completedCount };
 }
 
-export function createOnlineApi({ apiBase, storage, cfBuild = false, fetcher = fetch, createAuth = createSdkAuth, uuid = () => crypto.randomUUID() }) {
+export function createOnlineApi({ apiBase, storage, useCloudBase = false, fetcher = fetch, createAuth = createSdkAuth, uuid = () => crypto.randomUUID() }) {
   if (!/^https:\/\//.test(apiBase) && !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\//.test(apiBase)) {
     throw new Error('线上 API 地址必须使用 HTTPS');
   }
@@ -110,7 +110,7 @@ export function createOnlineApi({ apiBase, storage, cfBuild = false, fetcher = f
     const generation = login;
     if (provider === 'anon' && !credential) credential = storage.get(anonymousKey);
     const body = { provider, ...(credential ? { credential } : {}) };
-    if (provider === 'anon' && !credential && previousDeviceId && cfBuild) {
+    if (provider === 'anon' && !credential && previousDeviceId && !useCloudBase) {
       Object.assign(config, await request('/config', { authenticated: false }));
     }
     if (provider === 'anon' && !credential && previousDeviceId && config.legacy) {
@@ -194,7 +194,7 @@ export function createOnlineApi({ apiBase, storage, cfBuild = false, fetcher = f
 
   async function init() {
     if (!initializing) initializing = track(async () => {
-      config = cfBuild ? { auth: 'cf' } : await request('/config', { authenticated: false });
+      config = useCloudBase ? await request('/config', { authenticated: false }) : { auth: 'cf' };
       if (config.auth === 'cf') return config;
       if (!config.cloudbase?.envId || !config.cloudbase?.publishableKey) throw new OnlineApiError('AUTH_NOT_CONFIGURED');
       ({ auth } = await createAuth(config.cloudbase));

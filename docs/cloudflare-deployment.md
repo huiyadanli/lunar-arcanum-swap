@@ -4,7 +4,9 @@
 
 以下 PowerShell 命令在仓库根目录执行。使用 Node.js 24，随项目安装的 Wrangler 4.173.1 至少需要 Node.js 22.19。默认把独立站和 `/api/v1` 放在同一域名，B 站 Toy 单独上传前端 ZIP。运行服务只用 Workers、D1、Cron Triggers。旧匿名账号过渡期间会联系原 CloudBase Auth。
 
-**保留老玩家时选择 `--legacy`。先演练，正式导出前停止旧站写入。不要对正式库执行模拟数据测试。** 已有 CloudBase 代码、旧发布命令和 `.env.online` 都保留，`npm run dev:online` 仍指向原线上库。
+**保留老玩家时选择 `--legacy`。先演练，正式导出前停止旧站写入。不要对正式库执行模拟数据测试。** 腾讯云回退使用独立的 `.env.cloudbase`、`npm run dev:cloudbase` 和 `npm run build:cloudbase`。
+
+Vercel 运行 `npm run build` 并发布 `dist/`。该命令和 `npm run build:online` 默认使用 `.env` 中的 `VITE_WORKER_API_BASE_URL`，无需本机 Wrangler 配置。旧的 `VITE_API_BASE_URL` 和 `VITE_API_MODE` 不再生效。迁移站保留 `VITE_LEGACY_API_BASE_URL` 作为原浏览器存储标识，新站点将其设为空。独立域名要加入 Worker 的 `SWAP_CORS_ORIGINS`。
 
 ## 1. 本机体验，可跳过
 
@@ -17,7 +19,7 @@ npm run cf:check
 npm run cf:dev
 ```
 
-保持第一个窗口运行，在第二个窗口执行 `npm run dev:cf`，打开 `http://127.0.0.1:5173/`。Worker 位于 `http://127.0.0.1:8787`。用普通窗口和无痕窗口模拟两个独立账号。若 Vite 使用其他端口，补充 `wrangler.local.jsonc` 的 `SWAP_CORS_ORIGINS` 后重启 Worker。
+保持第一个窗口运行，在第二个窗口执行 `npm run dev:worker`，打开 `http://127.0.0.1:5173/`。Worker 位于 `http://127.0.0.1:8787`。用普通窗口和无痕窗口模拟两个独立账号。若 Vite 使用其他端口，补充 `wrangler.local.jsonc` 的 `SWAP_CORS_ORIGINS` 后重启 Worker。
 
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:8787/health'
@@ -51,7 +53,7 @@ npm run cf:preview
 - `--origins` 接受逗号分隔的 HTTPS 前端来源，写实际的 Origin（协议和主机，必要时含端口），不带路径、末尾斜杠或通配符。示例中的 B 站来源仅作示意，请按实际 Toy 运行环境和原站域名补全。只部署同域独立站可省略。
 - 如需只部署接口，加 `--api-only`，用 `--origins https://旧前端域名,https://其他前端域名` 允许旧站访问。`--name`、`--database` 可以指定其他 Worker 名、D1 库名。建议迁移时在原独立站域名发布新前端，以保留浏览器存储。
 - 配置生成到 `wrangler.production.local.jsonc`，使用标准 JSON 编辑。密钥单独保存在 `.secrets/cf-worker.json`，请离线加密备份。生成器拒绝覆盖这两个文件。**永远不要把生产密钥放在 VITE_ 变量或提交到 Git。**
-- `cf:preview` 在本机打包前端和 Worker 并执行 `--dry-run`，不绑定域名。`npm run build:cf` 只构建 `output/site-cf/` 和 `output/dist-cf.zip`。默认由 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) 托管同域独立站。每次修改域名都要重新构建并更新 Toy 包。
+- `cf:preview` 在本机打包前端和 Worker 并执行 `--dry-run`，不绑定域名。`npm run cf:build` 读取本机 Wrangler 配置的域名，用标准生产模式生成 `output/site-cf/` 和 `output/dist-cf.zip`。默认由 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) 托管同域独立站。每次修改域名都要重新构建并更新 Toy 包。
 
 ## 3. 旧库导出和本地演练
 

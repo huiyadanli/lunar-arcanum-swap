@@ -29,7 +29,17 @@ npm run dev
 # 打开终端显示的地址，默认 http://localhost:5173/
 ```
 
-运行 `npm run build` 生成前端构建产物，输出目录为 `dist/`。
+普通开发无需启动后端。运行 `npm run build` 生成连接 Cloudflare Workers + D1 的前端，输出到 `dist/` 和 `output/dist.zip`。Vercel 按 [vercel.json](vercel.json) 使用此命令，无需 Wrangler 或生产密钥。
+
+| 用途 | 前端命令 | 后端 |
+| --- | --- | --- |
+| 离线开发 | `npm run dev` | 浏览器模拟数据 |
+| 本地联调 | `npm run dev:worker` | 本机 Wrangler 和本地 D1 |
+| 线上联调 | `npm run dev:online` | Vite 代理到生产 Worker，会操作真实数据 |
+| 正式构建 | `npm run build` 或 `npm run build:online` | 默认 `https://lunar.bettergi.com/api/v1` |
+| 腾讯云回退 | `npm run dev:cloudbase` 或 `npm run build:cloudbase` | 独立 CloudBase 网关，构建输出到 `output/site-cloudbase/` 和 `output/dist-cloudbase.zip` |
+
+自部署请配置 `VITE_WORKER_API_BASE_URL`。默认站点沿用旧存储标识来保留 Box、UID 和偏好。新站点将 `VITE_LEGACY_API_BASE_URL` 留空，见 [.env.example](.env.example)。
 
 ## Cloudflare 后端
 
@@ -37,4 +47,4 @@ npm run dev
 
 新后端位于 [cf/](cf/)，采用 Workers、D1 和定时触发器。详见 [Cloudflare 部署与旧库迁移指南](docs/cloudflare-deployment.md)。保留原账号时使用 `--legacy`，先导出、演练并核对数据，再开放新站。
 
-使用 Node.js 24，在仓库根目录执行 `npm ci`、`npm run cf:init`、`npm run cf:db`、`npm run cf:dev`，第二个终端执行 `npm run dev:cf`。运行 `npm run test:cf` 可验证迁移、并发匹配和结算。原 [CloudBase 后端](backend/README.md) 和 `dev:online` 保留作为回退路径。
+使用 Node.js 24，在仓库根目录执行 `npm ci`、`npm run cf:init`、`npm run cf:db`、`npm run cf:dev`，第二个终端执行 `npm run dev:worker`。运行 `npm run test:cf` 可验证迁移、并发匹配和结算。原 [CloudBase 后端](backend/README.md) 仅供回退。

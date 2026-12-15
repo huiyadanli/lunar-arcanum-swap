@@ -15,10 +15,12 @@
 
 首次访问及手动刷新时读取，列表默认 50 条、最大 100 条；无自动轮询、在线人数心跳、业务操作或完整收藏 Box 上传。用户关联记录默认跨区服查询，以便查看更换 UID / 区服前的历史。
 
-## 启用
+## 启用（腾讯云回退环境）
+
+当前 Cloudflare 生产环境使用 Worker 的 `SWAP_ADMIN_TOKEN`，见[部署指南](cloudflare-deployment.md)。以下 PostgreSQL 和云函数配置只适用于旧后端。
 
 1. 按迁移顺序应用 `cloudbase/migrations/20261115040000_admin_readonly.sql`。该迁移只增加 `swap_private.admin_accounts` 和 `public.swap_admin_query`；不替换现有函数，不修改业务表或触发器。RPC 仅授权 `service_role`，客户端无法直接查询名单或调用 RPC。
-2. 构建、部署更新后的 `swap-api`，以及 `npm run build:online` 生成的线上前端。无需更新维护函数、网关路由、认证 provider 或 CORS 请求头。
+2. 构建、部署更新后的 `swap-api`，以及 `npm run build:cloudbase` 生成的线上前端。无需更新维护函数、网关路由、认证 provider 或 CORS 请求头。
 3. 按下列方式配置匿名密码或登记 B站交换账号。两种方式独立可用；未配置密码只会使匿名后台访问返回 `ADMIN_NOT_CONFIGURED`，普通 API 和 B站名单访问继续正常工作。
 
 本次代码变更不自动应用线上迁移、不写入真实管理员名单、不设置实际密码或发布产物。
@@ -83,6 +85,6 @@ WHERE account_id = 'b_替换为实际交换账号ID';
 
 默认 `npm run dev` 使用独立演示数据，匿名演示密码为 `dev-admin`，B站模拟账号直接进入；面板显示「本地模拟数据」。演示数据与个人 `mockdb` 相互独立，不读写其存储。online 模式不会因查询失败而降级到演示数据。
 
-验证命令：`npm test`、`npm run build`、`npm run build:online`、`npm run build:backend`。
+验证命令：`npm test`、`npm run build`、`npm run build:cloudbase`、`npm run build:backend`。
 
 新增测试覆盖权限和名单撤销、密码失败限流、六服及重复 UID、分页、详情和反馈、只读事务、查询前后全部业务记录一致、迁移前后既有函数定义一致、延迟响应与面板关闭隔离。内置浏览器不可用时明确记录页面点击和布局验证缺口，不降级到 computer use。

@@ -83,14 +83,11 @@ async function publish(action) {
   const domain = config.routes[0]?.pattern;
   checkTarget(domain, config.d1_databases[0].database_id, config.vars.SWAP_CORS_ORIGINS.split(','));
   check(!config.assets || config.assets.directory === './output/site-cf', '静态资源目录必须是 output/site-cf');
-  process.env.VITE_API_BASE_URL = 'https://' + domain + '/api/v1';
-  process.env.VITE_API_MODE = 'online';
-  if (config.vars.LEGACY_ENV_ID || config.vars.SWAP_LEGACY_STORAGE === 'true') {
-    process.env.VITE_LEGACY_API_BASE_URL = readFileSync('.env.online', 'utf8')
-      .match(/^VITE_API_BASE_URL=(.+)$/m)[1]
-      .trim();
+  process.env.VITE_WORKER_API_BASE_URL = 'https://' + domain + '/api/v1';
+  if (!config.vars.LEGACY_ENV_ID && config.vars.SWAP_LEGACY_STORAGE !== 'true') {
+    process.env.VITE_LEGACY_API_BASE_URL = '';
   }
-  await build({ mode: 'cf', build: { outDir: 'output/site-cf' } });
+  await build({ build: { outDir: 'output/site-cf' } });
   if (action === 'build') return;
   const secret = read(secrets);
   check(
