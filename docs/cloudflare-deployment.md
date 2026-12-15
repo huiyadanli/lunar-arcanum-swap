@@ -44,13 +44,14 @@ npx wrangler d1 create lunar-swap --location apac --update-config=false
 $domain = 'swap.example.com'
 $dbId = '替换为 D1 database_id'
 $cfg = 'wrangler.production.local.jsonc'
-npm run cf:prepare -- --domain $domain --id $dbId --legacy --origins https://www.bilibili.com
+npm run cf:prepare -- --domain $domain --id $dbId --legacy --origins "https://www.bilibili.com,https://www.bilibilitoy.com,https://bilibilitoy.com"
 npm run cf:preview
 ```
 
 - `--legacy` 从本机 `.secrets/backend.runtime.json` 读取旧环境 ID、登录公钥、UP 主 mid 和原 `SWAP_HMAC_SECRET`。该文件中的服务端 API Key 和签票私钥不会进入 Worker。**要核对本机 HMAC 与线上实际值一致**，否则旧 Toy 凭据、OpenID 哈希和重试指纹会失配。此模式默认维护中。
 - **只建新站且明确不保留旧数据**时，用 `--empty` 替换 `--legacy`，自动创建独立随机密钥，跳过第 3 节和第 4 节的数据导入，仍要执行远端建表。不要把空库版上传到正在使用旧凭据的 Toy。
-- `--origins` 接受逗号分隔的 HTTPS 前端来源，写实际的 Origin（协议和主机，必要时含端口），不带路径、末尾斜杠或通配符。示例中的 B 站来源仅作示意，请按实际 Toy 运行环境和原站域名补全。只部署同域独立站可省略。
+- `--origins` 接受逗号分隔的 HTTPS 前端来源，写实际的 Origin（协议和主机，必要时含端口），不带路径、末尾斜杠或通配符。只部署同域独立站可省略。
+- [月谕圣牌 Toy](https://www.bilibili.com/toy/luna/index.html) 的外层页面在 `www.bilibili.com`，发起 API 请求的 iframe 在 `www.bilibilitoy.com`。`https://bilibilitoy.com` 不涵盖带 `www` 的子域。已有部署请在 `wrangler.production.local.jsonc` 的 `vars.SWAP_CORS_ORIGINS` 中保留原有来源并补齐 iframe 来源，然后运行 `npm run cf:deploy`。
 - 如需只部署接口，加 `--api-only`，用 `--origins https://旧前端域名,https://其他前端域名` 允许旧站访问。`--name`、`--database` 可以指定其他 Worker 名、D1 库名。建议迁移时在原独立站域名发布新前端，以保留浏览器存储。
 - 配置生成到 `wrangler.production.local.jsonc`，使用标准 JSON 编辑。密钥单独保存在 `.secrets/cf-worker.json`，请离线加密备份。生成器拒绝覆盖这两个文件。**永远不要把生产密钥放在 VITE_ 变量或提交到 Git。**
 - `cf:preview` 在本机打包前端和 Worker 并执行 `--dry-run`，不绑定域名。`npm run cf:build` 读取本机 Wrangler 配置的域名，用标准生产模式生成 `output/site-cf/` 和 `output/dist-cf.zip`。默认由 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) 托管同域独立站。每次修改域名都要重新构建并更新 Toy 包。

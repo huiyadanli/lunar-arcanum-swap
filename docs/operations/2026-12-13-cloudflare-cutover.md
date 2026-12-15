@@ -24,7 +24,8 @@
 ## 客户端与日常发布
 
 - 切换后已进一步[优化账号创建](2026-12-13-cloudflare-optimization.md)，新访客首次发布前不建数据库账号。旧匿名用户必须持有原前端来源的有效旧会话才可迁移身份。不同域名无法直接读取旧存储。保留 CloudBase Auth 供验证，不再依赖它给新访客注册。
-- 在原 B 站 Toy 更新 `output/dist-cf.zip` 后才能接入新后端和读取原 Toy 凭据。独立站无法代替 Toy 读取云存储。当前允许的附加来源包括 `https://www.bilibili.com`、`https://bilibilitoy.com`、`https://las.bettergi.com`。不同子域需核对真实来源后添加。未更改原 Toy 发布版本或其他域名的前端。
+- 在原 B 站 Toy 更新 `output/dist-cf.zip` 后才能接入新后端和读取原 Toy 凭据。独立站无法代替 Toy 读取云存储。切换时允许的附加来源包括 `https://www.bilibili.com`、`https://bilibilitoy.com`、`https://las.bettergi.com`。不同子域需核对真实来源后添加。未更改原 Toy 发布版本或其他域名的前端。
+- 2026-12-14 补充了 Luna 的 iframe 来源 `https://www.bilibilitoy.com`。线上会话预检从 403 恢复为 204，临时会话和状态查询均返回 200。重建环境时按[部署指南](../cloudflare-deployment.md)配置来源。
 - 后台从独立站使用 `SWAP_ADMIN_TOKEN`，不要将口令写入前端、日志或聊天。已保留原 HMAC 用于旧凭据，旧管理员口令未复用。
 - 更新代码后执行 `npm test`、`npm run cf:preview` 和 `npm run cf:deploy`。涉及结构更新时先按[部署指南](../cloudflare-deployment.md)审查并应用待执行的数据库迁移。发布后检查 `/health` 返回 `ok=true` 和 `maintenance=false`。
 
